@@ -37,7 +37,15 @@ android {
 
 dependencies {
     implementation("org.godotengine:godot:4.3.0.stable")
+
     // TODO: Additional dependencies should be added to export_plugin.gd as well.
+    implementation("com.unity3d.ads-mediation:mediation-sdk:8.6.1")
+
+    //noinspection GradleDependency
+    implementation("com.unity3d.ads-mediation:adquality-sdk:7.22.4")
+    implementation("com.google.android.gms:play-services-appset:16.1.0")
+    implementation("com.google.android.gms:play-services-ads-identifier:18.2.0")
+    implementation("com.google.android.gms:play-services-basement:18.5.0")
 }
 
 // BUILD TASKS DEFINITION
