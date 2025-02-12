@@ -46,6 +46,16 @@ dependencies {
     implementation("com.google.android.gms:play-services-appset:16.1.0")
     implementation("com.google.android.gms:play-services-ads-identifier:18.2.0")
     implementation("com.google.android.gms:play-services-basement:18.5.0")
+
+    // Add AdMob and Ad Manager Network
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
+    implementation("com.unity3d.ads-mediation:admob-adapter:4.3.49")
+    // Add InMobi Network
+    implementation("com.unity3d.ads-mediation:inmobi-adapter:4.3.28")
+    implementation("com.inmobi.monetization:inmobi-ads-kotlin:10.8.0")
+    // Add Vungle Network
+    implementation("com.unity3d.ads-mediation:vungle-adapter:4.3.29")
+    implementation("com.vungle:vungle-ads:7.4.3")
 }
 
 // BUILD TASKS DEFINITION
