@@ -65,7 +65,7 @@
         -->
         <meta-data
             android:name="org.godotengine.plugin.v2.GodotAndroidPlugin"
-            android:value="org.godotengine.plugin.android.ironsourcegodot.GodotAndroidPlugin"/>
+            android:value="org.godotengine.plugin.android.ironsourcegodot.IronSourceGodot"/>
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-2277195232383331~4001231555"/>

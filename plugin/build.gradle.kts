@@ -38,7 +38,6 @@ android {
 dependencies {
     implementation("org.godotengine:godot:4.3.0.stable")
 
-    // TODO: Additional dependencies should be added to export_plugin.gd as well.
     implementation("com.unity3d.ads-mediation:mediation-sdk:8.6.1")
 
     //noinspection GradleDependency
@@ -56,6 +55,9 @@ dependencies {
     // Add Vungle Network
     implementation("com.unity3d.ads-mediation:vungle-adapter:4.3.29")
     implementation("com.vungle:vungle-ads:7.4.3")
+    // Add Yandex Ads Network
+    implementation("com.unity3d.ads-mediation:yandex-adapter:4.3.8")
+    implementation("com.yandex.android:mobileads:7.10.0")
 }
 
 // BUILD TASKS DEFINITION
