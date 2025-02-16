@@ -25,8 +25,10 @@ import com.unity3d.mediation.banner.LevelPlayBannerAdView
 import com.unity3d.mediation.banner.LevelPlayBannerAdViewListener
 import com.unity3d.mediation.interstitial.LevelPlayInterstitialAd
 import com.unity3d.mediation.interstitial.LevelPlayInterstitialAdListener
+import org.godotengine.godot.Dictionary
 import org.godotengine.godot.Godot
 import org.godotengine.godot.plugin.GodotPlugin
+import org.godotengine.godot.plugin.SignalInfo
 import org.godotengine.godot.plugin.UsedByGodot
 
 
@@ -42,6 +44,14 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
 
     private var m_interstitialUnitId = ""
     private var m_bannerUnitId = ""
+
+    val onJellySourceInitSuccess = SignalInfo("on_jelly_init_success")
+    val onJellySourceInitFailed = SignalInfo("on_jelly_init_failed")
+    val onRewardedVideoCompleted = SignalInfo("on_rewarded_video_completed", String::class.java, Integer::class.java)
+
+    override fun getPluginSignals(): MutableSet<SignalInfo> {
+        return mutableSetOf(onJellySourceInitSuccess, onJellySourceInitFailed, onRewardedVideoCompleted);
+    }
 
     @UsedByGodot
     fun initJellySource(p_appKey : String, p_rewardedPlacementName: String, p_interstitialUnitId: String, p_bannerUnitId : String, p_bannerAdPlacementName : String, p_interstitialAdPlacementName : String)
@@ -96,6 +106,7 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
             LevelPlay.init(it.baseContext, initRequest, object: LevelPlayInitListener {
                 override fun onInitFailed(error: LevelPlayInitError) {
                     Log.v(pluginName, "Initialization failed");
+                    emitSignal(godot, pluginName, onJellySourceInitFailed);
                 }
 
                 override fun onInitSuccess(configuration: LevelPlayConfiguration) {
@@ -107,7 +118,7 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
                     initInterstitalListener();
                     initRewardedListener();
 
-                    Log.v(pluginName, "Jelly source plugin initialization success");
+                    emitSignal(godot, pluginName, onJellySourceInitSuccess);
                 }
             })
         }
@@ -135,7 +146,15 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
             // The user completed to watch the video, and should be rewarded.
             // The placement parameter will include the reward data.
             // When using server-to-server callbacks, you may ignore this event and wait for the ironSource server callback
-            override fun onAdRewarded(placement: Placement?, adInfo: AdInfo?) {}
+            override fun onAdRewarded(placement: Placement?, adInfo: AdInfo?) {
+                if (placement != null) {
+                    Log.v(pluginName, "Rewarded granted with values : ${placement.rewardName} ${placement.rewardAmount}");
+                    emitSignal(godot, pluginName, onRewardedVideoCompleted, placement.rewardName as String, placement.rewardAmount as Int)
+                }
+                else {
+                    emitSignal(godot, pluginName, onRewardedVideoCompleted, "Unknown", 1);
+                }
+            }
 
             // The rewarded video ad was failed to show
             override fun onAdShowFailed(error: IronSourceError, adInfo: AdInfo) {}
@@ -183,6 +202,7 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
 
             override fun onAdClosed(adInfo: LevelPlayAdInfo) {
                 Log.v(pluginName, "Interstitial ad closed");
+                loadInterstitial()
             }
         })
         Log.v(pluginName, "Interstitial listener initialization success");
@@ -207,7 +227,6 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
         }
         else{
             Log.v(pluginName, "Inter not ready");
-            loadInterstitial();
         }
     }
 
@@ -278,6 +297,20 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
     fun destroyBanner() {
         if(adContainer != null)
             levelPlayBanner.destroy();
+    }
+
+    @UsedByGodot
+    fun getBannerHeigth(): Int {
+        if(adContainer != null)
+            return adContainer!!.height;
+        return 0;
+    }
+
+    @UsedByGodot
+    fun getBannerWidth(): Int {
+        if(adContainer != null)
+            return adContainer!!.width;
+        return 0;
     }
 
     @UsedByGodot
