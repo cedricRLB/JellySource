@@ -58,6 +58,9 @@ dependencies {
     // Add Yandex Ads Network
     implementation("com.unity3d.ads-mediation:yandex-adapter:4.3.8")
     implementation("com.yandex.android:mobileads:7.10.0")
+
+    //UMP google
+    implementation("com.google.android.ump:user-messaging-platform:3.1.0")
 }
 
 // BUILD TASKS DEFINITION

@@ -1,15 +1,12 @@
 package org.godotengine.plugin.android.ironsourcegodot
 
-import android.graphics.Rect
-import android.os.Build
 import android.util.Log
-import android.view.DisplayCutout
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
-import android.view.Window
-import android.view.WindowInsets
 import android.widget.FrameLayout
+import com.google.android.ump.ConsentInformation
+import com.google.android.ump.ConsentRequestParameters
+import com.google.android.ump.UserMessagingPlatform
 import com.ironsource.mediationsdk.IronSource
 import com.ironsource.mediationsdk.adunit.adapter.utility.AdInfo
 import com.ironsource.mediationsdk.integration.IntegrationHelper
@@ -34,6 +31,8 @@ import org.godotengine.godot.plugin.UsedByGodot
 
 
 class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
+
+    private lateinit var consentInformation: ConsentInformation
 
     private var activity = godot.getActivity()
 
@@ -66,18 +65,40 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
             .build()
         //check activity value and context fetching
         activity?.let {
+            IronSource.setMetaData("is_test_suite", "enable");
+            IronSource.setMetaData("Vungle_coppa","false");
+            IronSource.setMetaData("InMobi_AgeRestricted","false");
+            IronSource.setMetaData("AdMob_TFCD","false");
+            IronSource.setMetaData("AdMob_TFUA","false");
+            IronSource.setMetaData("Yandex_COPPA","false");
+            IronSource.setMetaData("is_deviceid_optout","false");
+            IronSource.setMetaData("is_child_directed","false");
+            IronSource.setMetaData("Google_Family_Self_Certified_SDKS","false");
+            IronSource.setMetaData("do_not_sell", "false");
+
+            var params = ConsentRequestParameters.Builder().build()
+
+            consentInformation = UserMessagingPlatform.getConsentInformation(it.baseContext)
+            consentInformation.requestConsentInfoUpdate(
+                it,
+                params,
+                {
+                    UserMessagingPlatform.loadAndShowConsentFormIfRequired(it) { loadAndShowError ->
+                        if(loadAndShowError != null) {
+                            Log.v(pluginName, loadAndShowError.message)
+                        }
+                    }
+                },
+                {
+                    Log.v(pluginName, it.message)
+                })
+
             LevelPlay.init(it.baseContext, initRequest, object: LevelPlayInitListener {
                 override fun onInitFailed(error: LevelPlayInitError) {
                     Log.v(pluginName, "Initialization failed");
                 }
 
                 override fun onInitSuccess(configuration: LevelPlayConfiguration) {
-                    IronSource.setMetaData("is_test_suite", "enable");
-                    IronSource.setMetaData("Vungle_coppa","false");
-                    IronSource.setMetaData("InMobi_AgeRestricted","false");
-                    IronSource.setMetaData("AdMob_TFCD","false");
-                    IronSource.setMetaData("AdMob_TFUA","false");
-                    IronSource.setMetaData("Yandex_COPPA","false");
                     IronSource.setAdaptersDebug(true);
                     IronSource.launchTestSuite(it.baseContext);
                     IntegrationHelper.validateIntegration(it.baseContext);
@@ -129,14 +150,14 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
 
     @UsedByGodot
     fun showRewardedVideo() {
-        if(IronSource.isRewardedVideoAvailable()) {
+        if(consentInformation.canRequestAds() && IronSource.isRewardedVideoAvailable()) {
             IronSource.showRewardedVideo(m_rewardedAdPlacementName);
         }
     }
 
     //////////////////// Interstitial
 
-    private var mInterstitialAd = LevelPlayInterstitialAd(m_interstitialUnitId)
+    private lateinit var mInterstitialAd : LevelPlayInterstitialAd
 
     fun initInterstitalListener() {
         mInterstitialAd = LevelPlayInterstitialAd(m_interstitialUnitId)
@@ -175,7 +196,7 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
     @UsedByGodot
     fun showInterstitialAd() {
         // Check that ad is ready
-        if (mInterstitialAd.isAdReady()) {
+        if (consentInformation.canRequestAds() && mInterstitialAd.isAdReady()) {
             if(!LevelPlayInterstitialAd.isPlacementCapped(m_interstitialAdPlacementName)) {
                 // Show ad
                 activity?.let { mInterstitialAd.showAd(it, m_interstitialAdPlacementName) }
@@ -249,12 +270,19 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
 
     @UsedByGodot
     fun showBanner() {
-        levelPlayBanner?.loadAd()
+        if(consentInformation.canRequestAds() && adContainer != null)
+            levelPlayBanner.loadAd()
     }
 
     @UsedByGodot
     fun destroyBanner() {
-        levelPlayBanner?.destroy();
+        if(adContainer != null)
+            levelPlayBanner.destroy();
+    }
+
+    @UsedByGodot
+    fun resetGDPRConsent() {
+        consentInformation.reset()
     }
 
     private fun getLayoutParams() : FrameLayout.LayoutParams {
@@ -281,5 +309,23 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
     override fun onMainPause() {
         super.onMainPause()
         IronSource.onPause(activity);
+    }
+
+    @UsedByGodot
+    fun hasGDPRConsent(): Boolean {
+        return (consentInformation.privacyOptionsRequirementStatus == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED)
+    }
+
+    @UsedByGodot
+    fun showGDPRConsentModificationMenu() {
+        if(hasGDPRConsent()) {
+            activity?.let {
+                UserMessagingPlatform.showPrivacyOptionsForm(it) { showError ->
+                    if (showError != null) {
+                        Log.v(pluginName, showError.message);
+                    }
+                }
+            }
+        }
     }
 }
