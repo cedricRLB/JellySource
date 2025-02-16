@@ -1,11 +1,15 @@
 package org.godotengine.plugin.android.ironsourcegodot
 
+import android.graphics.Rect
+import android.os.Build
 import android.util.Log
+import android.view.DisplayCutout
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup
+import android.view.Window
+import android.view.WindowInsets
 import android.widget.FrameLayout
-import androidx.core.view.allViews
 import com.ironsource.mediationsdk.IronSource
 import com.ironsource.mediationsdk.adunit.adapter.utility.AdInfo
 import com.ironsource.mediationsdk.integration.IntegrationHelper
@@ -34,15 +38,25 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
     private var activity = godot.getActivity()
 
     private var m_rewardedAdPlacementName = ""
-    private var m_interstitialPlacementId = ""
-    private var m_bannerPlacementId = ""
+    private var m_bannerAdPlacementName = ""
+    private var m_interstitialAdPlacementName = ""
+
+    private var m_interstitialUnitId = ""
+    private var m_bannerUnitId = ""
 
     @UsedByGodot
-    fun initJellySource(p_appKey : String, p_rewardedPlacementName: String, p_interstitialPlacementId: String, p_bannerPlacementId : String)
+    fun initJellySource(p_appKey : String, p_rewardedPlacementName: String, p_interstitialUnitId: String, p_bannerUnitId : String, p_bannerAdPlacementName : String, p_interstitialAdPlacementName : String)
     {
         m_rewardedAdPlacementName = p_rewardedPlacementName
-        m_interstitialPlacementId = p_interstitialPlacementId
-        m_bannerPlacementId = p_bannerPlacementId
+
+        m_interstitialUnitId = p_interstitialUnitId
+        m_bannerUnitId = p_bannerUnitId
+
+        m_bannerAdPlacementName = p_bannerAdPlacementName
+        m_interstitialAdPlacementName = p_interstitialAdPlacementName
+
+        aGodotLayout = FrameLayout(getActivity()!!)
+
 
         IronSource.setMetaData("is_test_suite", "enable");
         // Init the SDK when implementing the Multiple Ad Units Interstitial and Banner APIs, and Rewarded using legacy APIs
@@ -71,7 +85,6 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
                     //Listeners
                     initInterstitalListener();
                     initRewardedListener();
-                    initBannerListener();
 
                     Log.v(pluginName, "Jelly source plugin initialization success");
                 }
@@ -123,10 +136,10 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
 
     //////////////////// Interstitial
 
-    private var mInterstitialAd = LevelPlayInterstitialAd(m_interstitialPlacementId)
+    private var mInterstitialAd = LevelPlayInterstitialAd(m_interstitialUnitId)
 
     fun initInterstitalListener() {
-        mInterstitialAd = LevelPlayInterstitialAd(m_interstitialPlacementId)
+        mInterstitialAd = LevelPlayInterstitialAd(m_interstitialUnitId)
         mInterstitialAd.setListener(object : LevelPlayInterstitialAdListener {
             override fun onAdLoaded(adInfo: LevelPlayAdInfo) {
                 Log.v(pluginName, "Inter loaded successfully");
@@ -163,9 +176,9 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
     fun showInterstitialAd() {
         // Check that ad is ready
         if (mInterstitialAd.isAdReady()) {
-            if(!LevelPlayInterstitialAd.isPlacementCapped("interstitial_transition")) {
+            if(!LevelPlayInterstitialAd.isPlacementCapped(m_interstitialAdPlacementName)) {
                 // Show ad
-                activity?.let { mInterstitialAd.showAd(it, "interstitial_transition") }
+                activity?.let { mInterstitialAd.showAd(it, m_interstitialAdPlacementName) }
             }
             else{
                 Log.v(pluginName, "Inter placement capped");
@@ -179,48 +192,64 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
 
     //////////////////// Banner
 
-    private var levelPlayBanner = activity?.let { LevelPlayBannerAdView(it.baseContext, m_bannerPlacementId) }
+    private lateinit var levelPlayBanner : LevelPlayBannerAdView
+    private var m_bannerSize = LevelPlayAdSize.BANNER
+    private lateinit var aGodotLayout : FrameLayout
 
-    fun initBannerListener() {
-        levelPlayBanner = activity?.let { LevelPlayBannerAdView(it.baseContext, m_bannerPlacementId) }
-        levelPlayBanner?.setBannerListener(object: LevelPlayBannerAdViewListener {
-            override fun onAdLoaded(adInfo: LevelPlayAdInfo) {
-                Log.v(pluginName, "Banner loaded successfully");
-            }
+    private var adContainer: ViewGroup? = null
 
-            override fun onAdLoadFailed(error: LevelPlayAdError) {
-                Log.v(pluginName, "Banner load failed : " + error.getErrorMessage());
+    @UsedByGodot
+    fun createBanner() {
+        activity?.runOnUiThread {
+            if (adContainer == null) {
+                adContainer = FrameLayout(activity!!.baseContext)
+                val layoutParams = getLayoutParams()
+                activity?.addContentView(adContainer, layoutParams)
             }
+            // Créer la bannière
+            levelPlayBanner = LevelPlayBannerAdView(activity!!.baseContext, m_bannerUnitId)
+            levelPlayBanner.setPlacementName(m_bannerAdPlacementName)
 
-            override fun onAdDisplayed(adInfo: LevelPlayAdInfo) {
-                Log.v(pluginName, "Showing banner");
-            }
+            // Créer et définir la taille adaptative
+            levelPlayBanner.setAdSize(m_bannerSize)
 
-            override fun onAdDisplayFailed(adInfo: LevelPlayAdInfo, error: LevelPlayAdError) {
-                Log.v(pluginName, "Banner displaying failed : " + error.getErrorMessage());
-            }
-        })
-        levelPlayBanner?.setAdSize(LevelPlayAdSize.BANNER) // default to banner
+            // Ajouter la bannière au conteneur
+            adContainer?.addView(levelPlayBanner)
+
+            levelPlayBanner.setBannerListener(object: LevelPlayBannerAdViewListener {
+                override fun onAdLoaded(adInfo: LevelPlayAdInfo) {
+                    Log.v(pluginName, "Banner loaded successfully");
+                }
+
+                override fun onAdLoadFailed(error: LevelPlayAdError) {
+                    Log.v(pluginName, "Banner load failed : " + error.getErrorMessage());
+                }
+
+                override fun onAdDisplayed(adInfo: LevelPlayAdInfo) {
+                    Log.v(pluginName, "Showing banner");
+                }
+
+                override fun onAdDisplayFailed(adInfo: LevelPlayAdInfo, error: LevelPlayAdError) {
+                    Log.v(pluginName, "Banner displaying failed : " + error.getErrorMessage());
+                }
+            })
+        }
         Log.v(pluginName, "Banner listener initialization success");
     }
 
     @UsedByGodot
     fun setBannerSize(p_bannerSize : Int) {
         when(p_bannerSize) {
-            1 -> levelPlayBanner?.setAdSize(LevelPlayAdSize.BANNER)
-            2 -> levelPlayBanner?.setAdSize(LevelPlayAdSize.LARGE)
-            3 -> levelPlayBanner?.setAdSize(LevelPlayAdSize.MEDIUM_RECTANGLE)
-            else -> levelPlayBanner?.setAdSize(LevelPlayAdSize.BANNER)
+            1 -> m_bannerSize = LevelPlayAdSize.BANNER
+            2 -> m_bannerSize = LevelPlayAdSize.LARGE
+            3 -> m_bannerSize = LevelPlayAdSize.MEDIUM_RECTANGLE
+            else -> m_bannerSize = LevelPlayAdSize.BANNER
         }
     }
 
     @UsedByGodot
-    fun loadBanner() {
-        levelPlayBanner?.loadAd()
-    }
-
-    @UsedByGodot
     fun showBanner() {
+        levelPlayBanner?.loadAd()
     }
 
     @UsedByGodot
@@ -228,6 +257,15 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
         levelPlayBanner?.destroy();
     }
 
+    private fun getLayoutParams() : FrameLayout.LayoutParams {
+
+        val adParams : FrameLayout.LayoutParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT
+        )
+
+        adParams.gravity = Gravity.BOTTOM
+        return adParams
+    }
 
     /*
         OTHER METHODS
