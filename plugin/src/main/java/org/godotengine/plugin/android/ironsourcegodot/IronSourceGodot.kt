@@ -49,9 +49,10 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
     val onJellySourceInitFailed = SignalInfo("on_jelly_init_failed")
     val onRewardedVideoCompleted = SignalInfo("on_rewarded_video_completed", String::class.java, Integer::class.java)
     val onJellySourceUMPInitSuccess = SignalInfo("on_jelly_UMP_init_success")
+    val onJellyBannerInitSuccess = SignalInfo("on_jelly_banner_init_success")
 
     override fun getPluginSignals(): MutableSet<SignalInfo> {
-        return mutableSetOf(onJellySourceInitSuccess, onJellySourceInitFailed, onRewardedVideoCompleted, onJellySourceUMPInitSuccess);
+        return mutableSetOf(onJellySourceInitSuccess, onJellySourceInitFailed, onRewardedVideoCompleted, onJellySourceUMPInitSuccess, onJellyBannerInitSuccess);
     }
 
     @UsedByGodot
@@ -261,6 +262,7 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
             levelPlayBanner.setBannerListener(object: LevelPlayBannerAdViewListener {
                 override fun onAdLoaded(adInfo: LevelPlayAdInfo) {
                     Log.v(pluginName, "Banner loaded successfully");
+                    emitSignal(godot, pluginName, onJellyBannerInitSuccess);
                 }
 
                 override fun onAdLoadFailed(error: LevelPlayAdError) {
