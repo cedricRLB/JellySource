@@ -48,9 +48,10 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
     val onJellySourceInitSuccess = SignalInfo("on_jelly_init_success")
     val onJellySourceInitFailed = SignalInfo("on_jelly_init_failed")
     val onRewardedVideoCompleted = SignalInfo("on_rewarded_video_completed", String::class.java, Integer::class.java)
+    val onJellySourceUMPInitSuccess = SignalInfo("on_jelly_UMP_init_success")
 
     override fun getPluginSignals(): MutableSet<SignalInfo> {
-        return mutableSetOf(onJellySourceInitSuccess, onJellySourceInitFailed, onRewardedVideoCompleted);
+        return mutableSetOf(onJellySourceInitSuccess, onJellySourceInitFailed, onRewardedVideoCompleted, onJellySourceUMPInitSuccess);
     }
 
     @UsedByGodot
@@ -97,6 +98,7 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
                         if(loadAndShowError != null) {
                             Log.v(pluginName, loadAndShowError.message)
                         }
+                        emitSignal(godot, pluginName, onJellySourceUMPInitSuccess);
                     }
                 },
                 {
