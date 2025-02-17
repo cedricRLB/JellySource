@@ -69,7 +69,6 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
         aGodotLayout = FrameLayout(getActivity()!!)
 
 
-        IronSource.setMetaData("is_test_suite", "enable");
         // Init the SDK when implementing the Multiple Ad Units Interstitial and Banner APIs, and Rewarded using legacy APIs
         val legacyAdFormats = listOf(LevelPlay.AdFormat.INTERSTITIAL,LevelPlay.AdFormat.REWARDED, LevelPlay.AdFormat.BANNER)
         val initRequest = LevelPlayInitRequest.Builder(p_appKey)
@@ -77,7 +76,9 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
             .build()
         //check activity value and context fetching
         activity?.let {
-            IronSource.setMetaData("is_test_suite", "enable");
+            if(BuildConfig.DEBUG) {
+                IronSource.setMetaData("is_test_suite", "enable");
+            }
             IronSource.setMetaData("Vungle_coppa","false");
             IronSource.setMetaData("InMobi_AgeRestricted","false");
             IronSource.setMetaData("AdMob_TFCD","false");
