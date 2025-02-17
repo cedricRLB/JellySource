@@ -114,8 +114,11 @@ class IronSourceGodot(godot: Godot): GodotPlugin(godot) {
 
                 override fun onInitSuccess(configuration: LevelPlayConfiguration) {
                     IronSource.setAdaptersDebug(true);
-                    //IronSource.launchTestSuite(it.baseContext);
-                    //IntegrationHelper.validateIntegration(it.baseContext);
+
+                    if(BuildConfig.DEBUG) {
+                        IronSource.launchTestSuite(it.baseContext);
+                        IntegrationHelper.validateIntegration(it.baseContext);
+                    }
 
                     //Listeners
                     initInterstitalListener();
